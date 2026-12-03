@@ -1,0 +1,116 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same PR cancels the older run; runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Lint, test & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npx prettier --check "src/**/*.{ts,html,scss}"
+
+      - name: Type-check app and specs
+        run: |
+          npx tsc -p tsconfig.app.json --noEmit
+          npx tsc -p tsconfig.spec.json --noEmit
+
+      - name: Unit tests
+        run: npx jest --ci --coverage
+
+      - name: Build (production)
+        run: npm run build
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 7
+
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist/ecommerce-app/browser/
+          retention-days: 7
+
+  deploy:
+    name: Deploy to S3 + CloudFront
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Values below are GitHub *environment variables* (Settings → Environments → production).
+    # The IAM role only trusts this environment, so the job must run in it.
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    # Never run two deploys at once; queue them instead.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # needed to request the GitHub OIDC token for AWS
+    env:
+      BUCKET: ${{ vars.S3_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+
+      - name: Configure AWS credentials (OIDC, no stored keys)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # Order matters: upload new hashed assets first, then index.html, then delete
+      # stale files, so users never get an index.html that points at missing files.
+      - name: Upload hashed assets (cached for 1 year)
+        run: >
+          aws s3 sync site "s3://$BUCKET"
+          --exclude "*" --include "*.js" --include "*.css" --include "media/*"
+          --cache-control "public,max-age=31536000,immutable"
+
+      - name: Upload index.html and other files (always revalidated)
+        run: >
+          aws s3 sync site "s3://$BUCKET"
+          --exclude "*.js" --exclude "*.css" --exclude "media/*"
+          --cache-control "public,max-age=0,must-revalidate"
+
+      - name: Remove files that are no longer in the build
+        run: aws s3 sync site "s3://$BUCKET" --delete --size-only
+
+      - name: Invalidate CloudFront cache
+        run: >
+          aws cloudfront create-invalidation
+          --distribution-id "$DISTRIBUTION_ID" --paths "/*"
+          --query 'Invalidation.Id' --output text

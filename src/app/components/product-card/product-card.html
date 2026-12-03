@@ -1,0 +1,40 @@
+<article class="card">
+  <img
+    class="image"
+    [src]="product().thumbnail"
+    [alt]="product().title"
+    loading="lazy"
+    width="300"
+    height="300"
+  />
+
+  <div class="body">
+    <h3 class="title">{{ product().title }}</h3>
+    <p class="price">{{ product().price | currency }}</p>
+
+    <div class="actions">
+      <div class="stepper" role="group" [attr.aria-label]="'Quantity for ' + product().title">
+        <button
+          type="button"
+          (click)="decrement()"
+          [disabled]="quantity() === 0"
+          aria-label="Decrease"
+        >
+          −
+        </button>
+        <span aria-live="polite">{{ quantity() }}</span>
+        <button type="button" (click)="increment()" aria-label="Increase">+</button>
+      </div>
+
+      <button
+        type="button"
+        class="add"
+        [class.added]="justAdded()"
+        [disabled]="quantity() === 0"
+        (click)="add()"
+      >
+        {{ justAdded() ? 'Added ✓' : 'Add' }}
+      </button>
+    </div>
+  </div>
+</article>

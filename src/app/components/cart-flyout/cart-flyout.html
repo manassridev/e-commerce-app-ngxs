@@ -1,0 +1,26 @@
+<div class="backdrop" (click)="close.emit()" aria-hidden="true"></div>
+
+<aside
+  #panel
+  class="panel"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="cart-flyout-title"
+  tabindex="-1"
+  [attr.inert]="open() ? null : ''"
+>
+  <div class="panel-header">
+    <h2 id="cart-flyout-title">Your cart ({{ count() }})</h2>
+    <button type="button" class="close" (click)="close.emit()" aria-label="Close cart">✕</button>
+  </div>
+
+  <div class="panel-body">
+    <app-cart-items />
+  </div>
+
+  @if (count() > 0) {
+    <div class="panel-footer">
+      <a routerLink="/cart" class="view-cart" (click)="close.emit()">View full cart</a>
+    </div>
+  }
+</aside>

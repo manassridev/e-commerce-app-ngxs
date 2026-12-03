@@ -1,0 +1,14 @@
+<section class="page">
+  <a routerLink="/" class="back">← Continue shopping</a>
+
+  <div class="heading">
+    <h1>Your cart</h1>
+    @if (count() > 0) {
+      <button type="button" class="clear" (click)="clear()">Clear cart</button>
+    }
+  </div>
+
+  <div class="card">
+    <app-cart-items />
+  </div>
+</section>

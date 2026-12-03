@@ -1,0 +1,20 @@
+<header class="header">
+  <a routerLink="/" class="brand">E-shop</a>
+
+  <button
+    type="button"
+    class="cart-btn"
+    (click)="cartClick.emit()"
+    [attr.aria-label]="'Open cart, ' + count() + ' items'"
+  >
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM7.2 14h9.9a2 2 0 0 0 1.8-1.1l3.6-6.5A1 1 0 0 0 21.6 5H5.2l-.9-2H1v2h2l3.6 7.6-1.4 2.4A1.9 1.9 0 0 0 7 18h12v-2H7.4l-.1-.2Z"
+      />
+    </svg>
+    @if (count() > 0) {
+      <span class="badge">{{ count() }}</span>
+    }
+  </button>
+</header>
