@@ -1,4 +1,4 @@
-# CI/CD and deployment
+# CI/CD and deployments.
 
 ```
 PR / push ──▶ GitHub Actions "ci" job ──▶ prettier · tsc · jest · ng build
@@ -63,13 +63,13 @@ aws cloudformation describe-stacks --region ap-south-1 --stack-name eshop-site \
 
 In the repo, go to **Settings → Environments → New environment** and name it `production`. It must match the `GitHubEnvironment` stack parameter, because the IAM role trusts only that environment. Add these **environment variables**. They are not secrets, since none of them is a credential:
 
-| Variable                     | Value                                      |
-| ---------------------------- | ------------------------------------------ |
-| `AWS_REGION`                 | region you deployed to, e.g. `ap-south-1`  |
-| `AWS_DEPLOY_ROLE_ARN`        | stack output `DeployRoleArn`               |
-| `S3_BUCKET`                  | stack output `BucketName`                  |
-| `CLOUDFRONT_DISTRIBUTION_ID` | stack output `DistributionId`              |
-| `SITE_URL`                   | stack output `SiteUrl`                     |
+| Variable                     | Value                                     |
+| ---------------------------- | ----------------------------------------- |
+| `AWS_REGION`                 | region you deployed to, e.g. `ap-south-1` |
+| `AWS_DEPLOY_ROLE_ARN`        | stack output `DeployRoleArn`              |
+| `S3_BUCKET`                  | stack output `BucketName`                 |
+| `CLOUDFRONT_DISTRIBUTION_ID` | stack output `DistributionId`             |
+| `SITE_URL`                   | stack output `SiteUrl`                    |
 
 Optional settings on the same page:
 
